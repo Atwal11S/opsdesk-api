@@ -104,6 +104,24 @@ app.get("/incidents", async () => {
   return incidents;
 });
 
+app.delete("/incidents/:id", async (request, reply) => {
+  const result = idParamsSchema.safeParse(request.params)
+
+  if(!result.success){
+    return reply.code(400).send({error: 'Not a valid uuid'})
+  }
+
+  const matchingIncident = incidents.find((inc) => inc.id === result.data.id)
+    if (!matchingIncident) {
+      return reply.code(404).send({ error: "Incident not found" });
+    }
+
+    const findIndex = incidents.findIndex((inc) => inc.id === result.data.id)
+    incidents.splice(findIndex, 1)
+
+    return reply.code(204).send()
+})
+
 try {
   await app.listen({ port: 3000 });
 } catch (error) {
