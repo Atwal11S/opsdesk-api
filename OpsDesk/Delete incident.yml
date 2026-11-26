@@ -1,0 +1,16 @@
+info:
+  name: Delete incident
+  type: http
+  seq: 4
+
+http:
+  method: DELETE
+  url: http://localhost:3000/incidents/8b1d4f6a-2c3e-4a5b-9d7e-1f2a3b4c5d6
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
