@@ -55,7 +55,7 @@ app.post("/incidents", async (request, reply) => {
   if (!result.success) {
     return reply.code(400).send({
       error: "Invalid incident",
-      details: z.flattenError(result.error).fieldErrors,
+      details: z.flattenError(result.error)
     });
   }
 
@@ -111,13 +111,12 @@ app.delete("/incidents/:id", async (request, reply) => {
     return reply.code(400).send({error: 'Not a valid uuid'})
   }
 
-  const matchingIncident = incidents.find((inc) => inc.id === result.data.id)
-    if (!matchingIncident) {
+  const index = incidents.findIndex((inc) => inc.id === result.data.id)
+    if (index === -1) {
       return reply.code(404).send({ error: "Incident not found" });
     }
 
-    const findIndex = incidents.findIndex((inc) => inc.id === result.data.id)
-    incidents.splice(findIndex, 1)
+    incidents.splice(index, 1)
 
     return reply.code(204).send()
 })
