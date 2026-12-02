@@ -117,15 +117,71 @@ describe("POST /incidents", () => {
     const response = await app.inject({
       method: "POST",
       url: "/incidents",
-      payload: {
-        title: "Login page down",
-        priority: "high",
-        status: "resolved",
-      },
+      payload: { title: "Login page down", priority: "high", status: "resolved" },
     });
 
     expect(response.statusCode).toBe(201);
     expect(response.json().status).toBe("open");
+  });
+
+  it("trims spaces from the title before saving", async () => {
+    const app = buildApp();
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/incidents",
+      payload: { title: "   Login page down   ", priority: "high" },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json().title).toBe("Login page down");
+  });
+
+  it("saves the description that was sent", async () => {
+    const app = buildApp();
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/incidents",
+      payload: {
+        title: "Login page down",
+        priority: "high",
+        description: "Users see a blank page after login",
+      },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json().description).toBe(
+      "Users see a blank page after login",
+    );
+  });
+
+  it("ignores fields that aren't in the contract", async () => {
+    const app = buildApp();
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/incidents",
+      payload: { title: "Login page down", priority: "high", isAdmin: true },
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).not.toHaveProperty("isAdmin");
+  });
+
+  it("doesn't save the incident when validation fails", async () => {
+    const app = buildApp();
+
+    const createResponse = await app.inject({
+      method: "POST",
+      url: "/incidents",
+      payload: { priority: "high" },
+    });
+    expect(createResponse.statusCode).toBe(400);
+
+    const listResponse = await app.inject({ method: "GET", url: "/incidents" });
+
+    expect(listResponse.json()).toHaveLength(2);
   });
 
   it("adds the new incident to GET /incidents", async () => {
@@ -164,6 +220,19 @@ describe("PATCH /incidents/:id", () => {
       status: "resolved",
       createdAt: "2026-11-24T09:00:00Z",
     });
+  });
+
+  it("trims spaces from the title before saving", async () => {
+    const app = buildApp();
+
+    const response = await app.inject({
+      method: "PATCH",
+      url: `/incidents/${LOGIN_INCIDENT_ID}`,
+      payload: { title: "   Login page down   " },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().title).toBe("Login page down");
   });
 
   it("returns 400 for an empty body", async () => {
@@ -270,10 +339,7 @@ describe("DELETE /incidents/:id", () => {
   it("returns 404 when the same incident is deleted twice", async () => {
     const app = buildApp();
 
-    await app.inject({
-      method: "DELETE",
-      url: `/incidents/${LOGIN_INCIDENT_ID}`,
-    });
+    await app.inject({ method: "DELETE", url: `/incidents/${LOGIN_INCIDENT_ID}` });
     const secondResponse = await app.inject({
       method: "DELETE",
       url: `/incidents/${LOGIN_INCIDENT_ID}`,
@@ -286,10 +352,7 @@ describe("DELETE /incidents/:id", () => {
   it("returns 400 for an id that isn't a UUID", async () => {
     const app = buildApp();
 
-    const response = await app.inject({
-      method: "DELETE",
-      url: "/incidents/abc",
-    });
+    const response = await app.inject({ method: "DELETE", url: "/incidents/abc" });
 
     expect(response.statusCode).toBe(400);
     expect(response.json()).toEqual({ error: "Not a valid uuid" });
@@ -298,15 +361,10 @@ describe("DELETE /incidents/:id", () => {
   it("removes only that incident from GET /incidents", async () => {
     const app = buildApp();
 
-    await app.inject({
-      method: "DELETE",
-      url: `/incidents/${LOGIN_INCIDENT_ID}`,
-    });
+    await app.inject({ method: "DELETE", url: `/incidents/${LOGIN_INCIDENT_ID}` });
 
     const listResponse = await app.inject({ method: "GET", url: "/incidents" });
-    const ids = listResponse
-      .json()
-      .map((incident: { id: string }) => incident.id);
+    const ids = listResponse.json().map((incident: { id: string }) => incident.id);
 
     expect(ids).toHaveLength(1);
     expect(ids).not.toContain(LOGIN_INCIDENT_ID);

@@ -25,100 +25,96 @@ const updateIncidentSchema = z
     when: (payload) => payload.issues.length === 0,
   });
 
-export function buildApp() {
-  const app = Fastify({ logger: false });
+type BuildAppOptions = {
+  logger?: boolean;
+};
+
+export function buildApp(options: BuildAppOptions = {}) {
+  const app = Fastify({ logger: options.logger ?? false });
+
+  // Each app gets its own copy of the seed data, so tests can't affect each other.
   const incidents: Incident[] = structuredClone(seedIncidents);
 
   app.get("/health", async () => {
     return { status: "ok" };
   });
 
-  app.get<{ Params: { id: string } }>(
-    "/incidents/:id",
-    async (request, reply) => {
-      const result = idParamsSchema.safeParse(request.params);
-      if (!result.success) {
-        return reply.code(400).send({ error: "Not a valid uuid" });
-      }
-      const matchingIncident = incidents.find((i) => i.id === result.data.id);
+  app.get("/incidents", async () => {
+    return incidents;
+  });
 
-      if (!matchingIncident) {
-        return reply.code(404).send({ error: "Incident not found" });
-      }
+  app.get("/incidents/:id", async (request, reply) => {
+    const paramsResult = idParamsSchema.safeParse(request.params);
+    if (!paramsResult.success) {
+      return reply.code(400).send({ error: "Not a valid uuid" });
+    }
 
-      return matchingIncident;
-    },
-  );
+    const incident = incidents.find((inc) => inc.id === paramsResult.data.id);
+    if (!incident) {
+      return reply.code(404).send({ error: "Incident not found" });
+    }
+
+    return incident;
+  });
 
   app.post("/incidents", async (request, reply) => {
-    const result = createIncidentSchema.safeParse(request.body);
-
-    if (!result.success) {
+    const bodyResult = createIncidentSchema.safeParse(request.body);
+    if (!bodyResult.success) {
       return reply.code(400).send({
         error: "Invalid incident",
-        details: z.flattenError(result.error),
+        details: z.flattenError(bodyResult.error),
       });
     }
 
     const newIncident: Incident = {
       id: crypto.randomUUID(),
-      title: result.data.title,
-      description: result.data.description,
-      priority: result.data.priority,
-      createdAt: new Date().toISOString(),
+      title: bodyResult.data.title,
+      description: bodyResult.data.description,
+      priority: bodyResult.data.priority,
       status: "open",
+      createdAt: new Date().toISOString(),
     };
 
     incidents.push(newIncident);
     return reply.code(201).send(newIncident);
   });
 
-  app.patch<{ Params: { id: string } }>(
-    "/incidents/:id",
-    async (request, reply) => {
-      const paramsResult = idParamsSchema.safeParse(request.params);
-      if (!paramsResult.success) {
-        return reply.code(400).send({ error: "Not a valid uuid" });
-      }
-
-      const bodyResult = updateIncidentSchema.safeParse(request.body);
-      if (!bodyResult.success) {
-        return reply.code(400).send({
-          error: "Invalid payload",
-          details: z.flattenError(bodyResult.error),
-        });
-      }
-      const matchedIncident = incidents.find(
-        (inc) => inc.id === paramsResult.data.id,
-      );
-
-      if (!matchedIncident) {
-        return reply.code(404).send({ error: "Incident not found" });
-      }
-
-      Object.assign(matchedIncident, bodyResult.data);
-      return matchedIncident;
-    },
-  );
-
-  app.get("/incidents", async () => {
-    return incidents;
-  });
-
-  app.delete("/incidents/:id", async (request, reply) => {
-    const result = idParamsSchema.safeParse(request.params);
-
-    if (!result.success) {
+  app.patch("/incidents/:id", async (request, reply) => {
+    const paramsResult = idParamsSchema.safeParse(request.params);
+    if (!paramsResult.success) {
       return reply.code(400).send({ error: "Not a valid uuid" });
     }
 
-    const index = incidents.findIndex((inc) => inc.id === result.data.id);
+    const bodyResult = updateIncidentSchema.safeParse(request.body);
+    if (!bodyResult.success) {
+      return reply.code(400).send({
+        error: "Invalid payload",
+        details: z.flattenError(bodyResult.error),
+      });
+    }
+
+    const incident = incidents.find((inc) => inc.id === paramsResult.data.id);
+    if (!incident) {
+      return reply.code(404).send({ error: "Incident not found" });
+    }
+
+    Object.assign(incident, bodyResult.data);
+    return incident;
+  });
+
+  app.delete("/incidents/:id", async (request, reply) => {
+    const paramsResult = idParamsSchema.safeParse(request.params);
+    if (!paramsResult.success) {
+      return reply.code(400).send({ error: "Not a valid uuid" });
+    }
+
+    const index = incidents.findIndex((inc) => inc.id === paramsResult.data.id);
     if (index === -1) {
       return reply.code(404).send({ error: "Incident not found" });
     }
 
+    request.log.info({ incidentId: paramsResult.data.id }, "Deleting incident");
     incidents.splice(index, 1);
-
     return reply.code(204).send();
   });
 
