@@ -1,23 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildApp } from "./app";
-
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-// Ids from the seed data in src/data.ts
-const LOGIN_INCIDENT_ID = "3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90";
-const MISSING_INCIDENT_ID = "00000000-0000-0000-0000-000000000000";
-
-describe("GET /health", () => {
-  it("returns 200 and status ok", async () => {
-    const app = buildApp();
-
-    const response = await app.inject({ method: "GET", url: "/health" });
-
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: "ok" });
-  });
-});
+import { buildApp } from "../../app";
+import { LOGIN_INCIDENT_ID, MISSING_INCIDENT_ID, UUID_RE } from "../../test/fixtures";
 
 describe("GET /incidents/:id", () => {
   it("returns 200 with the incident", async () => {
@@ -151,9 +134,7 @@ describe("POST /incidents", () => {
     });
 
     expect(response.statusCode).toBe(201);
-    expect(response.json().description).toBe(
-      "Users see a blank page after login",
-    );
+    expect(response.json().description).toBe("Users see a blank page after login");
   });
 
   it("ignores fields that aren't in the contract", async () => {
@@ -245,9 +226,7 @@ describe("PATCH /incidents/:id", () => {
     });
 
     expect(response.statusCode).toBe(400);
-    expect(response.json().details.formErrors).toEqual([
-      "Send at least one field to update",
-    ]);
+    expect(response.json().details.formErrors).toEqual(["Send at least one field to update"]);
   });
 
   it("returns 400 when the body includes an id", async () => {

@@ -4,12 +4,12 @@ A comment is a note added to one incident, such as "Restarted the auth service, 
 
 ## Comment fields
 
-| Field | Type | Who sets it |
-|---|---|---|
-| `id` | Text (UUID) | Server, on create |
-| `incidentId` | Text (UUID) | Server, from the incident id in the URL |
-| `commentText` | Text, trimmed, 1 to 250 characters | Client |
-| `createdAt` | Date and time (ISO 8601 text) | Server, on create. Never changes |
+| Field         | Type                               | Who sets it                             |
+| ------------- | ---------------------------------- | --------------------------------------- |
+| `id`          | Text (UUID)                        | Server, on create                       |
+| `incidentId`  | Text (UUID)                        | Server, from the incident id in the URL |
+| `commentText` | Text, trimmed, 1 to 250 characters | Client                                  |
+| `createdAt`   | Date and time (ISO 8601 text)      | Server, on create. Never changes        |
 
 ## GET /incidents/:id/comments
 

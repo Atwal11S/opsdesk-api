@@ -1,29 +1,36 @@
 {
-  "name": "opsdesk-practice",
-  "version": "1.0.0",
+  "name": "opsdesk-api",
+  "version": "0.1.0",
+  "private": true,
   "type": "module",
-  "main": "server.js",
-  "scripts": {
-    "test": "vitest",    
-    "start": "node server.js",
-    "dev": "tsx watch src/server.ts",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+  "engines": {
+    "node": ">=22.9"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
-  "devDependencies": {
-    "@types/node": "^26.6.7",
-    "eslint": "^10.15.0",
-    "prettier": "^3.10.1",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test"
   },
   "dependencies": {
+    "@fastify/cors": "^11.4.3",
     "fastify": "^5.12.8",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
   }
 }
